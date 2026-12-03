@@ -7,7 +7,7 @@ pipeline {
         SONAR_SERVER_NAME     = 'sonarqube_env' 
         SONAR_SCANNER_TOOL    = 'sonar-scanner'     
         GIT_CREDENTIALS_ID    = 'github-cred'
-        MANIFEST_REPO         = 'https://github.com/sanjusabu029/pipeline-example.git'
+        MANIFEST_REPO         = 'https://github.com/sanjusabu029/maker.git'
         MANIFEST_BRANCH       = 'main'
     }
 
