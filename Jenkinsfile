@@ -49,7 +49,7 @@ pipeline {
     }
 }
 
-       stage('Update Manifest Repo') {
+        stage('Update Manifest Repo') {
             steps {
                 dir('manifest-workspace') {
                     withCredentials([usernamePassword(credentialsId: 'github-cred', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
@@ -61,7 +61,7 @@ pipeline {
                             git pull --rebase origin main
                             
                             # Perform sed update, commit, and push
-                            sed -i '/name: maker/{n;s|image:.*|image: sanjusabu29/maker:${env.BUILD_NUMBER}|}' ./manifests/deployment.yaml
+                            sed -i '/name: maker/{n;s|image:.*|image: sanjusabu29/maker:${env.BUILD_NUMBER}|}' maker/manifests/deployment.yaml
                             git config user.name "sanjusabu029"
                             git config user.email "sanjusabu029@gmail.com"
                             git commit -am "chore(manifest): update maker image tag to ${env.BUILD_NUMBER} [skip ci]"
