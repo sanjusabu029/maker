@@ -50,28 +50,57 @@ pipeline {
 }
 
         stage('Update Manifest Repo') {
-            steps {
-                dir('manifest-workspace') {
-                    withCredentials([usernamePassword(credentialsId: 'github-cred', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
-                        sh """
-                            # Configure remote URL with properly escaped variables for pushing
-                            git remote set-url origin https://\${GH_USER}:\${GH_TOKEN}@github.com/sanjusabu029/maker.git
-                            
-                            # Fetch and rebase to get any latest changes from remote
-                            git pull --rebase origin main
-                            
-                            # Perform sed update, commit, and push
-                            sed -i '/name: maker/{n;s|image:.*|image: sanjusabu29/maker:${env.BUILD_NUMBER}|}' maker/manifests/deployment.yaml
-                            git config user.name "sanjusabu029"
-                            git config user.email "sanjusabu029@gmail.com"
-                            git commit -am "chore(manifest): update maker image tag to ${env.BUILD_NUMBER} [skip ci]"
-                            git push origin main
-                        """
-                    }
-                }
+    steps {
+        dir('manifest-workspace') {
+            withCredentials([
+                usernamePassword(
+                    credentialsId: 'github-cred',
+                    usernameVariable: 'GH_USER',
+                    passwordVariable: 'GH_TOKEN'
+                )
+            ]) {
+                sh """
+                    set -e
+
+                    echo "Checking manifest repository..."
+
+                    git remote set-url origin https://\${GH_USER}:\${GH_TOKEN}@github.com/sanjusabu029/maker.git
+
+                    git pull --rebase origin main
+
+                    echo "Searching for deployment.yaml..."
+
+                    find . -path './.git' -prune -o -type f -name 'deployment.yaml' -print
+
+                    DEPLOY_FILE=\$(find . -path './.git' -prune -o -type f -name 'deployment.yaml' -print -quit)
+
+                    if [ -z "\$DEPLOY_FILE" ]; then
+                        echo "ERROR: deployment.yaml not found!"
+                        echo "Repository files:"
+                        git ls-tree -r --name-only HEAD
+                        exit 1
+                    fi
+
+                    echo "Found file: \$DEPLOY_FILE"
+
+                    sed -i '/name: maker/{n;s|image:.*|image: ${DOCKER_IMAGE}:${env.BUILD_NUMBER}|}' "\$DEPLOY_FILE"
+
+                    echo "Updated deployment image:"
+                    grep -A 2 'name: maker' "\$DEPLOY_FILE"
+
+                    git config user.name "sanjusabu029"
+                    git config user.email "sanjusabu029@gmail.com"
+
+                    git add "\$DEPLOY_FILE"
+
+                    git commit -m "Update maker image to ${env.BUILD_NUMBER} [skip ci]" || echo "No changes to commit"
+
+                    git push origin main
+                """
             }
         }
     }
+}
     post {
         success {
             echo 'Pipeline executed successfully! Manifest repo updated with new image tag.'
