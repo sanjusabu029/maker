@@ -49,7 +49,7 @@ pipeline {
     }
 }
 
-        stage('Update Manifest Repo') {
+stage('Update Manifest Repo') {
     steps {
         dir('manifest-workspace') {
             withCredentials([
@@ -108,4 +108,5 @@ pipeline {
         failure {
             echo 'Pipeline failed. Please review the stage logs above.'
         }
+    }
     }
