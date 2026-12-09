@@ -119,7 +119,6 @@ stage('Update Manifest Repo') {
         }
     }
 }
-```
 
     post {
         success {
