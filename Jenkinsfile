@@ -63,7 +63,6 @@ pipeline {
             }
         }
 
-```groovy
 stage('Update Manifest Repo') {
     steps {
         dir('manifest-workspace') {
