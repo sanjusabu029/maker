@@ -108,9 +108,9 @@ stage('Update Manifest Repo') {
 
                     git add manifests/deployment.yaml
 
-                    git commit -m "Update maker image to ${env.BUILD_NUMBER} [skip ci]"
+                    git commit -m "Update maker image to ${env.BUILD_NUMBER} [skip ci]" || echo "No changes to commit"
 
-                    git push origin main
+                     git push origin HEAD:main
 
                     echo "Manifest repository updated successfully!"
                 """
