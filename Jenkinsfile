@@ -119,6 +119,8 @@ stage('Update Manifest Repo') {
     }
 }
 
+    }
+
     post {
         success {
             echo 'Pipeline executed successfully!'
