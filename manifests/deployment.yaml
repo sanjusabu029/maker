@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: maker
-          image: IMAGE_PLACEHOLDER          # replaced by Jenkinsfile at deploy time
+          image: sanjusabu29/maker:55
           imagePullPolicy: Always
           ports:
             - containerPort: 80
