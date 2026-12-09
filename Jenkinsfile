@@ -109,5 +109,3 @@ pipeline {
             echo 'Pipeline failed. Please review the stage logs above.'
         }
     }
-}
-}
