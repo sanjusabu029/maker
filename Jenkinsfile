@@ -63,57 +63,63 @@ pipeline {
             }
         }
 
-        stage('Update Manifest Repo') {
-            steps {
-                dir('manifest-workspace') {
+```groovy
+stage('Update Manifest Repo') {
+    steps {
+        dir('manifest-workspace') {
 
-                    withCredentials([
-                        usernamePassword(
-                            credentialsId: 'github-cred',
-                            usernameVariable: 'GH_USER',
-                            passwordVariable: 'GH_TOKEN'
-                        )
-                    ]) {
+            deleteDir()
 
-                        sh """
-                            set -e
+            checkout([
+                $class: 'GitSCM',
+                branches: [[name: '*/main']],
+                userRemoteConfigs: [[
+                    url: "${MANIFEST_REPO}",
+                    credentialsId: "${GIT_CREDENTIALS_ID}"
+                ]]
+            ])
 
-                            echo "Updating GitHub manifest repository"
+            withCredentials([
+                usernamePassword(
+                    credentialsId: 'github-cred',
+                    usernameVariable: 'GH_USER',
+                    passwordVariable: 'GH_TOKEN'
+                )
+            ]) {
 
-                            git remote set-url origin https://\${GH_USER}:\${GH_TOKEN}@github.com/sanjusabu029/maker.git
+                sh """
+                    set -e
 
-                            git pull --rebase origin main
+                    echo "Checking manifest repository"
+                    pwd
+                    ls -la
+                    ls -la manifests/
 
-                            echo "Searching deployment.yaml"
+                    git remote set-url origin https://\${GH_USER}:\${GH_TOKEN}@github.com/sanjusabu029/maker.git
 
-                            DEPLOY_FILE=\$(find . -path './.git' -prune -o -type f -name 'deployment.yaml' -print -quit)
+                    echo "Updating Docker image tag"
 
-                            if [ -z "\$DEPLOY_FILE" ]; then
-                                echo "deployment.yaml not found"
-                                git ls-tree -r --name-only HEAD
-                                exit 1
-                            fi
+                    sed -i 's|image:.*|image: ${DOCKER_IMAGE}:${env.BUILD_NUMBER}|' manifests/deployment.yaml
 
-                            echo "Found: \$DEPLOY_FILE"
+                    echo "Updated deployment:"
+                    grep 'image:' manifests/deployment.yaml
 
-                            sed -i '/name: maker/{n;s|image:.*|image: ${DOCKER_IMAGE}:${env.BUILD_NUMBER}|;}' "\$DEPLOY_FILE"
+                    git config user.name "sanjusabu029"
+                    git config user.email "sanjusabu029@gmail.com"
 
-                            git config user.name "sanjusabu029"
-                            git config user.email "sanjusabu029@gmail.com"
+                    git add manifests/deployment.yaml
 
-                            git add "\$DEPLOY_FILE"
+                    git commit -m "Update maker image to ${env.BUILD_NUMBER} [skip ci]"
 
-                            git commit -m "Update maker image to ${env.BUILD_NUMBER} [skip ci]" || echo "No changes to commit"
+                    git push origin main
 
-                            git push origin main
-
-                            echo "Manifest updated successfully"
-                        """
-                    }
-                }
+                    echo "Manifest repository updated successfully!"
+                """
             }
         }
     }
+}
+```
 
     post {
         success {
